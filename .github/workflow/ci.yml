@@ -1,0 +1,44 @@
+name: CI - Trabalho T2
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências da API
+        run: |
+          pip install -r api/requirements.txt
+
+      - name: Instalar dependências do Worker
+        run: |
+          pip install -r worker/requirements.txt
+
+      - name: Validar código Python
+        run: |
+          python -m compileall api
+          python -m compileall worker
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init
+        working-directory: Terraform
+        run: terraform init
+
+      - name: Terraform Validate
+        working-directory: Terraform
+        run: terraform validate
