@@ -1,0 +1,59 @@
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: notifdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [back]
+
+  redis:
+    image: redis:alpine
+    networks: [back]
+
+  api:
+    build: ./api
+    ports:
+      - "5000:5000"
+    environment:
+      REDIS_HOST: redis
+      DB_HOST: db
+      POSTGRES_DB: notifdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    depends_on: [db, redis]
+    networks: [back]
+
+  # ── WORKER (2 instâncias com IDs distintos) ───────────────────────
+  worker:
+    build: ./worker
+    environment:
+      REDIS_HOST: redis
+      DB_HOST: db
+      POSTGRES_DB: notifdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      WORKER_ID: worker-1
+      WEBHOOK_URL: http://httpbin.org/post
+    depends_on: [db, redis]
+    networks: [back]
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      POSTGRES_DB: notifdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    depends_on: [db]
+    networks: [back]
+
+networks:
+  back:
+volumes:
+  db-data:

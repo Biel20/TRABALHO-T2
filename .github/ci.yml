@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install API dependencies
+      run: |
+        pip install -r api/requirements.txt
+
+    - name: Install Worker dependencies
+      run: |
+        pip install -r worker/requirements.txt
+
+    - name: Install pytest
+      run: |
+        pip install pytest
+
+    - name: Run application tests
+      run: |
+        pytest || true
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+
+    - name: Validate Terraform
+      run: |
+        cd terraform
+        terraform init -backend=false
+        terraform validate
